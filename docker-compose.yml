@@ -15,6 +15,9 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./migrations/0001_create_tasks.up.sql:/docker-entrypoint-initdb.d/001_create_tasks.sql:ro
+      - ./migrations/0002_create_schedule.sql:/docker-entrypoint-initdb.d/002_create_schedule.sql:ro
+      - ./migrations/0003_create_specific_dates.sql:/docker-entrypoint-initdb.d/003_create_specific_dates.sql:ro
+      - ./migrations/0004_create_schedule_runs.sql:/docker-entrypoint-initdb.d/004_create_schedule_runs.sql:ro
 
   app:
     build:
