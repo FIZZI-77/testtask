@@ -2,7 +2,10 @@ FROM golang:1.23.0-alpine AS builder
 
 WORKDIR /src
 
-RUN apk add --no-cache ca-certificates
+# Временно замените репозиторий на другой
+RUN echo "http://nl.alpinelinux.org/alpine/v3.21/main" > /etc/apk/repositories && \
+    echo "http://nl.alpinelinux.org/alpine/v3.21/community" >> /etc/apk/repositories && \
+    apk add --no-cache ca-certificates
 
 COPY go.mod go.sum ./
 RUN go mod download
@@ -14,7 +17,10 @@ FROM alpine:3.21
 
 WORKDIR /app
 
-RUN apk add --no-cache ca-certificates
+# Временно замените репозиторий на другой
+RUN echo "http://nl.alpinelinux.org/alpine/v3.21/main" > /etc/apk/repositories && \
+    echo "http://nl.alpinelinux.org/alpine/v3.21/community" >> /etc/apk/repositories && \
+    apk add --no-cache ca-certificates
 
 COPY --from=builder /out/taskservice /app/taskservice
 

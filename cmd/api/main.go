@@ -15,6 +15,7 @@ import (
 	transporthttp "example.com/taskservice/internal/transport/http"
 	swaggerdocs "example.com/taskservice/internal/transport/http/docs"
 	httphandlers "example.com/taskservice/internal/transport/http/handlers"
+	scheduleuc "example.com/taskservice/internal/usecase/schedule"
 	"example.com/taskservice/internal/usecase/task"
 )
 
@@ -38,8 +39,30 @@ func main() {
 	taskRepo := postgresrepo.New(pool)
 	taskUsecase := task.NewService(taskRepo)
 	taskHandler := httphandlers.NewTaskHandler(taskUsecase)
+
+	scheduleRepo := postgresrepo.NewScheduleRepository(pool)
+	scheduleUsecase := scheduleuc.NewService(scheduleRepo, taskRepo)
+	scheduleHandler := httphandlers.NewScheduleHandler(scheduleUsecase)
+
 	docsHandler := swaggerdocs.NewHandler()
-	router := transporthttp.NewRouter(taskHandler, docsHandler)
+	router := transporthttp.NewRouter(taskHandler, scheduleHandler, docsHandler)
+
+	go func() {
+		ticker := time.NewTicker(1 * time.Minute)
+		defer ticker.Stop()
+
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				now := time.Now()
+				if err := scheduleUsecase.GenerateForDate(ctx, now); err != nil {
+					logger.Error("generate tasks", "error", err)
+				}
+			}
+		}
+	}()
 
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
